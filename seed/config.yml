@@ -1,0 +1,27 @@
+version: 1
+config:
+  settings:
+    site-name: "{{ env MB_SITE_NAME }}"
+    site-locale: en
+    allow-tracking: false
+  users:
+    - first_name: Stack
+      last_name: Admin
+      email: "{{ env MB_ADMIN_EMAIL }}"
+      password: "{{ env MB_ADMIN_PASSWORD }}"
+      is_superuser: true
+  api-keys:
+    - name: Automation Admin Key
+      creator: "{{ env MB_ADMIN_EMAIL }}"
+      group: admin
+      key: "{{ env MB_AUTOMATION_API_KEY }}"
+  databases:
+    - name: "{{ env DWH_DISPLAY_NAME }}"
+      engine: postgres
+      details:
+        host: dwh
+        port: 5432
+        user: "{{ env DWH_DB_USER }}"
+        password: "{{ env DWH_DB_PASSWORD }}"
+        dbname: "{{ env DWH_DB_NAME }}"
+        ssl: false

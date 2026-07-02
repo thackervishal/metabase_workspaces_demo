@@ -1,0 +1,180 @@
+services:
+  dwh:
+    image: ${QA_SAMPLE_IMAGE}
+    environment:
+      POSTGRES_DB: ${DWH_DB_NAME}
+      POSTGRES_USER: ${DWH_DB_USER}
+      POSTGRES_PASSWORD: ${DWH_DB_PASSWORD}
+    ports:
+      - "${DWH_PORT}:5432"
+    volumes:
+      - dwh_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DWH_DB_USER} -d ${DWH_DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  prod-app-db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: ${PROD_APP_DB_NAME}
+      POSTGRES_USER: ${PROD_APP_DB_USER}
+      POSTGRES_PASSWORD: ${PROD_APP_DB_PASSWORD}
+    ports:
+      - "${PROD_APP_DB_PORT}:5432"
+    volumes:
+      - prod_app_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PROD_APP_DB_USER} -d ${PROD_APP_DB_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  dev-app-db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: ${DEV_APP_DB_NAME}
+      POSTGRES_USER: ${DEV_APP_DB_USER}
+      POSTGRES_PASSWORD: ${DEV_APP_DB_PASSWORD}
+    ports:
+      - "${DEV_APP_DB_PORT}:5432"
+    volumes:
+      - dev_app_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DEV_APP_DB_USER} -d ${DEV_APP_DB_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  prod-metabase:
+    image: metabase/metabase-enterprise:${MB_IMAGE_TAG}
+    environment:
+      MB_DB_TYPE: postgres
+      MB_DB_DBNAME: ${PROD_APP_DB_NAME}
+      MB_DB_PORT: 5432
+      MB_DB_USER: ${PROD_APP_DB_USER}
+      MB_DB_PASS: ${PROD_APP_DB_PASSWORD}
+      MB_DB_HOST: prod-app-db
+      MB_PREMIUM_EMBEDDING_TOKEN: ${MB_PREMIUM_EMBEDDING_TOKEN}
+      MB_ENCRYPTION_SECRET_KEY: ${MB_ENCRYPTION_SECRET_KEY}
+      MB_LOAD_SAMPLE_CONTENT: ${MB_LOAD_SAMPLE_CONTENT}
+      MB_CONFIG_FILE_PATH: /metabase-config/config.yml
+      MB_SITE_NAME: ${MB_SITE_NAME_PROD}
+      MB_ADMIN_EMAIL: ${MB_ADMIN_EMAIL}
+      MB_ADMIN_PASSWORD: ${MB_ADMIN_PASSWORD}
+      MB_AUTOMATION_API_KEY: ${MB_AUTOMATION_API_KEY}
+      MB_ANALYTICS_PII_RETENTION_ENABLED: ${MB_ANALYTICS_PII_RETENTION_ENABLED}
+      MB_CHECK_FOR_UPDATES: ${MB_CHECK_FOR_UPDATES}
+      MB_TRANSFORMS_ENABLED: ${MB_TRANSFORMS_ENABLED}
+      MB_AI_FEATURES_ENABLED: ${MB_AI_FEATURES_ENABLED}
+      MB_METABOT_ENABLED: ${MB_METABOT_ENABLED}
+      MB_LLM_METABOT_PROVIDER: ${MB_LLM_METABOT_PROVIDER}
+      MB_LLM_ANTHROPIC_API_KEY: ${MB_LLM_ANTHROPIC_API_KEY}
+      DWH_DB_NAME: ${DWH_DB_NAME}
+      DWH_DB_USER: ${DWH_DB_USER}
+      DWH_DB_PASSWORD: ${DWH_DB_PASSWORD}
+      DWH_DISPLAY_NAME: ${DWH_DISPLAY_NAME}
+      JAVA_OPTS: "-Xmx1600m"
+    deploy:
+      resources:
+        limits:
+          memory: 2g
+    ports:
+      - "${PROD_METABASE_PORT}:3000"
+    volumes:
+      - ./seed/config.yml:/metabase-config/config.yml:ro
+    depends_on:
+      prod-app-db:
+        condition: service_healthy
+      dwh:
+        condition: service_healthy
+
+  dev-metabase:
+    image: metabase/metabase-enterprise:${MB_IMAGE_TAG}
+    environment:
+      MB_DB_TYPE: postgres
+      MB_DB_DBNAME: ${DEV_APP_DB_NAME}
+      MB_DB_PORT: 5432
+      MB_DB_USER: ${DEV_APP_DB_USER}
+      MB_DB_PASS: ${DEV_APP_DB_PASSWORD}
+      MB_DB_HOST: dev-app-db
+      MB_PREMIUM_EMBEDDING_TOKEN: ${MB_PREMIUM_EMBEDDING_TOKEN}
+      MB_ENCRYPTION_SECRET_KEY: ${MB_ENCRYPTION_SECRET_KEY}
+      MB_LOAD_SAMPLE_CONTENT: ${MB_LOAD_SAMPLE_CONTENT}
+      MB_CONFIG_FILE_PATH: /metabase-config/config.yml
+      MB_SITE_NAME: ${MB_SITE_NAME_DEV}
+      MB_ADMIN_EMAIL: ${MB_ADMIN_EMAIL}
+      MB_ADMIN_PASSWORD: ${MB_ADMIN_PASSWORD}
+      MB_AUTOMATION_API_KEY: ${MB_AUTOMATION_API_KEY}
+      MB_ANALYTICS_PII_RETENTION_ENABLED: ${MB_ANALYTICS_PII_RETENTION_ENABLED}
+      MB_CHECK_FOR_UPDATES: ${MB_CHECK_FOR_UPDATES}
+      MB_TRANSFORMS_ENABLED: ${MB_TRANSFORMS_ENABLED}
+      MB_AI_FEATURES_ENABLED: ${MB_AI_FEATURES_ENABLED}
+      MB_METABOT_ENABLED: ${MB_METABOT_ENABLED}
+      MB_LLM_METABOT_PROVIDER: ${MB_LLM_METABOT_PROVIDER}
+      MB_LLM_ANTHROPIC_API_KEY: ${MB_LLM_ANTHROPIC_API_KEY}
+      DWH_DB_NAME: ${DWH_DB_NAME}
+      DWH_DB_USER: ${DWH_DB_USER}
+      DWH_DB_PASSWORD: ${DWH_DB_PASSWORD}
+      DWH_DISPLAY_NAME: ${DWH_DISPLAY_NAME}
+      JAVA_OPTS: "-Xmx1600m"
+    deploy:
+      resources:
+        limits:
+          memory: 2g
+    ports:
+      - "${DEV_METABASE_PORT}:3000"
+    volumes:
+      - ./seed/config.yml:/metabase-config/config.yml:ro
+    depends_on:
+      dev-app-db:
+        condition: service_healthy
+      dwh:
+        condition: service_healthy
+
+  forgejo-db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: ${FORGEJO_DB_NAME}
+      POSTGRES_USER: ${FORGEJO_DB_USER}
+      POSTGRES_PASSWORD: ${FORGEJO_DB_PASSWORD}
+    ports:
+      - "${FORGEJO_DB_PORT}:5432"
+    volumes:
+      - forgejo_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${FORGEJO_DB_USER} -d ${FORGEJO_DB_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  forgejo:
+    image: codeberg.org/forgejo/forgejo:15
+    environment:
+      USER_UID: 1000
+      USER_GID: 1000
+      FORGEJO__database__DB_TYPE: postgres
+      FORGEJO__database__HOST: forgejo-db:5432
+      FORGEJO__database__NAME: ${FORGEJO_DB_NAME}
+      FORGEJO__database__USER: ${FORGEJO_DB_USER}
+      FORGEJO__database__PASSWD: ${FORGEJO_DB_PASSWORD}
+      FORGEJO__server__DOMAIN: localhost
+      FORGEJO__server__ROOT_URL: http://localhost:${FORGEJO_HTTP_PORT}/
+      FORGEJO__server__HTTP_PORT: 3000
+      FORGEJO__security__INSTALL_LOCK: "true"
+      FORGEJO__service__DISABLE_REGISTRATION: "true"
+    ports:
+      - "${FORGEJO_HTTP_PORT}:3000"
+    volumes:
+      - forgejo_data:/data
+    depends_on:
+      forgejo-db:
+        condition: service_healthy
+
+volumes:
+  dwh_data:
+  prod_app_db_data:
+  dev_app_db_data:
+  forgejo_db_data:
+  forgejo_data:
