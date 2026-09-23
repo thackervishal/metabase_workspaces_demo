@@ -56,10 +56,8 @@ wait_for_metabase() {
 wait_for_metabase "$PROD_BASE" "prod-metabase"
 wait_for_metabase "$DEV_BASE" "dev-metabase"
 
-echo "Registering CLI profiles..."
 MB_API_KEY="$MB_AUTOMATION_API_KEY" mb auth login --profile "$DEV_PROFILE" --url "$DEV_BASE" >/dev/null
 MB_API_KEY="$MB_AUTOMATION_API_KEY" mb auth login --profile "$PROD_PROFILE" --url "$PROD_BASE" >/dev/null
-echo "Profiles '${DEV_PROFILE}' and '${PROD_PROFILE}' ready."
 
 # Creates $1 (optionally under parent id $2) on dev if it doesn't already
 # exist; prints the resulting id on stdout (logging goes to stderr so callers

@@ -42,6 +42,7 @@ There's no public documentation for this feature yet. Everything below was confi
 - **`admin` is a reserved Forgejo username** — collides with the `/admin` route. The bootstrap admin account is `ws-admin`, not `admin`.
 - **Forgejo has no `latest` tag** — floating major-version tags like `15` exist instead; pull failed outright with `latest` before this was caught.
 - **The Makefile invokes scripts as `bash scripts/foo.sh`, not `./scripts/foo.sh`.** This repo is authored on a Windows machine with `core.filemode=false` (global git config), so the executable bit never gets recorded when this is committed — a Mac/Linux clone would get non-executable scripts and `./scripts/foo.sh` would fail with "Permission denied" no matter what `chmod` was run locally before committing. Calling `bash <path>` sidesteps the executable bit entirely. Don't revert to `./scripts/...` invocation.
+- **`make start` runs `docker desktop start` first on Windows** (detected via `uname -s` matching `MINGW*`/`MSYS*`/`CYGWIN*`) before `docker compose up -d`, since Docker Desktop isn't always already running when this repo is picked up cold. No-op on Linux/macOS where Docker is typically already running or managed differently.
 
 ## Secrets
 

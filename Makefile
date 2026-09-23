@@ -1,6 +1,7 @@
 .PHONY: start stop nuke
 
 start:
+	@case "$$(uname -s)" in MINGW*|MSYS*|CYGWIN*) docker desktop start ;; esac
 	docker compose up -d
 	bash scripts/init-forgejo.sh
 	bash scripts/configure-metabase-sync.sh
